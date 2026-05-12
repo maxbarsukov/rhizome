@@ -1,0 +1,21 @@
+# Rust build cache - never ship into builder context.
+target/
+**/target/
+
+# JVM build caches.
+**/build/
+**/.gradle/
+
+# VCS + IDE noise.
+.git/
+.idea/
+.vscode/
+
+# Local test fixtures / scratch.
+/tmp/
+**/*.log
+**/node_modules/
+
+# Existing container artifacts.
+**/Dockerfile
+!deploy/*.Dockerfile

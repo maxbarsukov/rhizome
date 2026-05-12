@@ -1,0 +1,193 @@
+syntax = "proto3";
+
+package rhizome.v1;
+
+import "rhizome/v1/common.proto";
+
+option java_package = "io.rhizome.proto.v1";
+option java_multiple_files = true;
+
+// Per-shard read/write transport. Leader-only writes go through Raft.
+service ShardService {
+  rpc Read  (ReadRequest)  returns (ReadResponse);
+  rpc Write (WriteRequest) returns (WriteResponse);
+  rpc Scan  (ScanRequest)  returns (stream KeyValue);
+}
+
+// Percolator 2PC + cross-shard primary lock classification.
+service TxService {
+  rpc Prepare (PrepareRequest)  returns (PrepareResponse);
+  rpc Commit  (CommitRequest)   returns (CommitResponse);
+  rpc Abort   (AbortRequest)    returns (AbortResponse);
+  rpc Classify(ClassifyRequest) returns (ClassifyResponse);
+}
+
+// Deadlock detection: slow path via ReportWaits/Abort (orchestrator-driven),
+// CMH fast path via Probe (ADR-006). Slow-path Abort is idempotent.
+service DeadlockService {
+  rpc ReportWaits(ReportWaitsRequest) returns (ReportWaitsResponse);
+  rpc Abort      (DeadlockAbortRequest) returns (DeadlockAbortResponse);
+  rpc Probe      (DeadlockProbe) returns (ProbeAck);
+}
+
+message ReadRequest {
+  uint32 shard_id = 1;
+  bytes  key      = 2;
+  Hlc    at_ts    = 3;
+}
+
+message ReadResponse {
+  bool  found = 1;
+  bytes value = 2;
+  Hlc   ts    = 3;
+}
+
+// Column family is resolved from the key prefix.
+message WriteRequest {
+  uint32          shard_id  = 1;
+  repeated Mutation mutations = 2;
+  uint64          tx_id     = 3;  // 0 = autocommit
+}
+
+message Mutation {
+  oneof op {
+    KeyValue put    = 1;
+    bytes    delete = 2;
+  }
+}
+
+message KeyValue {
+  bytes key   = 1;
+  bytes value = 2;
+}
+
+message WriteResponse {
+  Hlc commit_ts = 1;
+}
+
+message ScanRequest {
+  uint32 shard_id = 1;
+  bytes  prefix   = 2;
+  uint32 limit    = 3;
+}
+
+// Percolator Prepare: participant materialises fat locks carrying the post-image.
+// primary_{shard,key} let readers route Classify; ttl_ms is wall-clock expiry.
+message PrepareRequest {
+  uint64 tx_id        = 1;
+  uint32 shard_id     = 2;
+  repeated Intent intents = 3;
+  Hlc    prepare_ts   = 4;
+  uint32 primary_shard = 5;
+  bytes  primary_key   = 6;
+  uint64 ttl_ms        = 7;
+}
+
+message Intent {
+  bytes  key     = 1;
+  uint32 op_kind = 2;  // 0 = Put, 1 = Delete
+  bytes  payload = 3;  // post-image for Put
+}
+
+message PrepareResponse {
+  bool ok = 1;
+  string reject_reason = 2;
+}
+
+message CommitRequest {
+  uint64 tx_id = 1;
+  uint32 shard_id = 2;
+  Hlc    commit_ts = 3;
+}
+
+message CommitResponse {}
+
+message AbortRequest {
+  uint64 tx_id = 1;
+  uint32 shard_id = 2;
+}
+
+message AbortResponse {}
+
+// Reader/cleanup probe against a primary lock. Returns committed/aborted/pending
+// (TTL-expired locks short-circuit using now_ms). When COMMITTED, commit_ts+op are set.
+message ClassifyRequest {
+  uint32 primary_shard = 1;
+  bytes  primary_key   = 2;
+  Hlc    start_ts      = 3;
+  uint64 now_ms        = 4;
+}
+
+message ClassifyResponse {
+  TxStatus status    = 1;
+  Hlc      commit_ts = 2;
+  uint32   op        = 3;  // 0 = Put, 1 = Delete (only when COMMITTED)
+}
+
+enum TxStatus {
+  TX_STATUS_UNSPECIFIED = 0;
+  TX_STATUS_PENDING     = 1;
+  TX_STATUS_COMMITTED   = 2;
+  TX_STATUS_ABORTED     = 3;
+}
+
+// Shard -> orchestrator: full local-wait-graph snapshot per tick.
+// Orchestrator replaces shard_id atomically; missed ticks self-heal on the next push.
+message ReportWaitsRequest {
+  uint32 shard_id = 1;
+  uint64 epoch_ms = 2;
+  repeated DeadlockWaitEdge edges = 3;
+  repeated DeadlockTxCost   costs = 4;
+}
+
+message DeadlockWaitEdge {
+  uint64 waiter_tx_id = 1;
+  uint64 holder_tx_id = 2;
+  bytes  lock_key     = 3;
+  uint64 recorded_ms  = 4;
+}
+
+// Inputs to the minimum-cost victim heuristic.
+message DeadlockTxCost {
+  uint64 tx_id      = 1;
+  uint64 op_count   = 2;
+  uint64 started_ms = 3;
+}
+
+message ReportWaitsResponse {}
+
+// Orchestrator -> shard victim abort. Idempotent; `already=true` if tx already aborted/committed.
+message DeadlockAbortRequest {
+  uint64 tx_id    = 1;
+  uint32 shard_id = 2;
+  string reason   = 3;
+}
+
+message DeadlockAbortResponse {
+  bool ok      = 1;
+  bool already = 2;
+}
+
+// CMH probe (ADR-006). Cycle detected when receiver's tx == initiator_tx AND len(path) >= 2.
+message DeadlockProbe {
+  uint64 initiator_tx = 1;
+  uint64 seq          = 2;
+  uint32 ttl          = 3;
+  repeated TxCostHop path = 4;
+  uint64 sent_at_ms   = 5;
+}
+
+// One hop along a probe path; carries cost material so the initiator can pick a victim
+// without an extra round-trip (ADR-004 / ADR-006).
+message TxCostHop {
+  uint64 tx_id      = 1;
+  uint32 shard_id   = 2;
+  uint64 op_count   = 3;
+  uint64 started_ms = 4;
+}
+
+// accepted=false means the probe was dropped (dedup hit, ttl=0, unknown tx, or duplicate cycle).
+message ProbeAck {
+  bool   accepted = 1;
+  string reason   = 2;
+}

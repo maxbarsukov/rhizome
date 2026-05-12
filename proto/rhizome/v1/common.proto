@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package rhizome.v1;
+
+option java_package = "io.rhizome.proto.v1";
+option java_multiple_files = true;
+
+// Hybrid Logical Clock timestamp.
+message Hlc {
+  uint64 physical = 1;  // ms since unix epoch
+  uint32 logical  = 2;
+}
+
+message PropertyValue {
+  oneof value {
+    string       str_val      = 1;
+    int64        int_val      = 2;
+    double       double_val   = 3;
+    bool         bool_val     = 4;
+    int64        timestamp_ms = 5;
+    VectorValue  vector_val   = 6;
+    StringList   str_list     = 7;
+    GeoPoint     geo_val      = 8;
+  }
+}
+
+message VectorValue {
+  repeated float components = 1 [packed = true];
+}
+
+message StringList {
+  repeated string items = 1;
+}
+
+// WGS-84 lat/lon. Raw pair on the wire; clients index into S2/H3 on ingest if needed.
+message GeoPoint {
+  double lat = 1;
+  double lon = 2;
+}
+
+message Property {
+  string        name  = 1;
+  PropertyValue value = 2;
+}
+
+message Vertex {
+  uint64            id          = 1;
+  string            vertex_type = 2;
+  repeated Property properties  = 3;
+  VectorValue       embedding   = 4;
+  Hlc               updated_at  = 5;
+}
+
+message Edge {
+  uint64            from        = 1;
+  uint64            to          = 2;
+  string            edge_type   = 3;
+  double            weight      = 4;
+  repeated Property properties  = 5;
+  Hlc               updated_at  = 6;
+}
+
+enum Direction {
+  DIRECTION_UNSPECIFIED = 0;
+  DIRECTION_OUT         = 1;
+  DIRECTION_IN          = 2;
+  DIRECTION_BOTH        = 3;
+}

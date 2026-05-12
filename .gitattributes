@@ -1,0 +1,18 @@
+# Default: auto-detect text files, normalize line endings to LF on commit.
+* text=auto eol=lf
+
+# Generated protobuf/gRPC bindings - mark for GitHub linguist so they don't
+# skew the language-stats bar and don't show up as review hot-spots.
+crates/rhizome-proto/src/**/*.rs                       linguist-generated=true
+control-plane/common/build/generated/**/*              linguist-generated=true
+
+# Treat .proto as Protocol Buffer files in GitHub's language picker.
+*.proto                                                linguist-language=Protocol+Buffer
+
+# Lock files are binary as far as diffs are concerned - GitHub still renders
+# them but PR diff noise stays manageable.
+Cargo.lock                                             -diff
+gradle/wrapper/gradle-wrapper.jar                      binary
+
+# Shell scripts always LF, never CRLF.
+*.sh                                                   text eol=lf

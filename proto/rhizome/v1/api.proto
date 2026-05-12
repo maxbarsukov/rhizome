@@ -1,0 +1,347 @@
+syntax = "proto3";
+
+package rhizome.v1;
+
+import "rhizome/v1/common.proto";
+
+option java_package = "io.rhizome.proto.v1";
+option java_multiple_files = true;
+
+// External API exposed by the gateway to clients.
+service Rhizome {
+  rpc CreateVertex(CreateVertexRequest) returns (VertexResponse);
+  rpc GetVertex   (GetVertexRequest)    returns (VertexResponse);
+  rpc DeleteVertex(DeleteVertexRequest) returns (DeleteVertexResponse);
+  rpc RestoreVertex(RestoreVertexRequest) returns (RestoreVertexResponse);
+
+  rpc CreateEdge(CreateEdgeRequest) returns (EdgeResponse);
+  rpc DeleteEdge(DeleteEdgeRequest) returns (DeleteEdgeResponse);
+  rpc RestoreEdge(RestoreEdgeRequest) returns (RestoreEdgeResponse);
+
+  rpc Traverse    (TraverseRequest)     returns (stream Vertex);
+  rpc VectorSearch(VectorSearchRequest) returns (VectorSearchResponse);
+
+  // Aggregation pipeline over a traversal source (COUNT/SUM/AVG/MIN/MAX, optional GROUP BY).
+  rpc Aggregate(AggregateRequest) returns (AggregateResponse);
+
+  // Cursor pagination. Page 1: empty page_token; server pins an MVCC snapshot and returns
+  // next_page_token. Page N+1: replay request with the token; handler resumes at the pinned snapshot.
+  rpc TraversePaginated(TraversePaginatedRequest) returns (TraversePaginatedResponse);
+  rpc KnnPaginated     (KnnPaginatedRequest)      returns (KnnPaginatedResponse);
+
+  // Bundled independent reads with bounded parallelism and per-item failure isolation.
+  rpc BatchQuery(BatchQueryRequest) returns (BatchQueryResponse);
+
+  rpc BeginTx (BeginTxRequest)  returns (BeginTxResponse);
+  rpc CommitTx(CommitTxRequest) returns (CommitTxResponse);
+  rpc AbortTx (AbortTxRequest)  returns (AbortTxResponse);
+}
+
+// Opaque tx handle echoed across interactive calls.
+message TxHandle {
+  uint64 tx_id   = 1;
+  Hlc    start_ts = 2;
+}
+
+message CreateVertexRequest {
+  Vertex   vertex        = 1;
+  TxHandle tx            = 2;
+  string   idempotency_key = 3;
+}
+
+message VertexResponse {
+  Vertex vertex = 1;
+}
+
+message GetVertexRequest {
+  uint64   id       = 1;
+  TxHandle tx       = 2;
+  bool     at_snapshot = 3;
+
+  // Time-travel: read MVCC version visible at this HLC. Mutually exclusive with `tx`.
+  Hlc      as_of_hlc = 4;
+}
+
+enum DeleteMode {
+  DELETE_MODE_UNSPECIFIED = 0;
+  DELETE_MODE_CASCADE     = 1;
+  DELETE_MODE_RESTRICT    = 2;
+}
+
+message DeleteVertexRequest {
+  uint64     id              = 1;
+  DeleteMode mode            = 2;
+  TxHandle   tx              = 3;
+  string     idempotency_key = 4;
+  // When false (default) the delete is recoverable through
+  // `RestoreVertex` for `soft_delete.ttl_ms`. When true, the delete
+  // bypasses the tombstone CF and removes history immediately -
+  // used for compliance flows.
+  bool       purge           = 5;
+}
+
+message DeleteVertexResponse {
+  bool deleted = 1;
+}
+
+message RestoreVertexRequest {
+  uint64   id              = 1;
+  TxHandle tx              = 2;  // buffers Restore through the tx
+  string   idempotency_key = 3;  // restore is also a mutation
+}
+
+message RestoreVertexResponse {
+  // The restored vertex. Empty `vertex` means there is no live
+  // tombstone for `id` (already restored, never deleted, or TTL
+  // expired) - callers detect with `vertex == None`.
+  Vertex vertex = 1;
+}
+
+message CreateEdgeRequest {
+  Edge     edge            = 1;
+  TxHandle tx              = 2;
+  string   idempotency_key = 3;
+}
+
+message EdgeResponse {
+  Edge edge = 1;
+}
+
+message DeleteEdgeRequest {
+  uint64   from            = 1;
+  uint64   to              = 2;
+  string   edge_type       = 3;
+  TxHandle tx              = 4;
+  string   idempotency_key = 5;
+  bool     purge           = 6;
+}
+
+message DeleteEdgeResponse {
+  bool deleted = 1;
+}
+
+message RestoreEdgeRequest {
+  uint64   from            = 1;
+  uint64   to              = 2;
+  string   edge_type       = 3;
+  TxHandle tx              = 4;
+  string   idempotency_key = 5;
+}
+
+message RestoreEdgeResponse {
+  Edge edge = 1;
+}
+
+message TraverseRequest {
+  uint64          start             = 1;
+  Direction       direction         = 2;
+  uint32          max_depth         = 3;
+  repeated string edge_types        = 4;
+  uint32          page_size         = 5;
+  Predicate       vertex_predicate  = 6;
+  Predicate       edge_predicate    = 7;
+  // Tx-bound walk: reads pinned to tx.start_ts, recorded in the SSI conflict graph.
+  TxHandle        tx                = 8;
+}
+
+// Filter AST for predicate push-down. Unset oneof is treated as True.
+message Predicate {
+  oneof node {
+    PredicateLeaf leaf    = 1;
+    PredicateAnd  all     = 2;
+    PredicateOr   any     = 3;
+    Predicate     negated = 4;
+    bool          always  = 5;
+  }
+}
+
+// `field OP value`. Empty `field` -> the entity type tag.
+// IS_NULL/IS_NOT_NULL have no rhs; IN requires a list.
+message PredicateLeaf {
+  string       field = 1;
+  PredicateOp  op    = 2;
+  oneof rhs {
+    PropertyValue value = 3;
+    PredicateList list  = 4;
+  }
+}
+
+message PredicateList {
+  repeated PropertyValue values = 1;
+}
+
+message PredicateAnd { repeated Predicate preds = 1; }
+message PredicateOr  { repeated Predicate preds = 1; }
+
+enum PredicateOp {
+  PREDICATE_OP_UNSPECIFIED = 0;
+  PREDICATE_OP_EQ          = 1;
+  PREDICATE_OP_NE          = 2;
+  PREDICATE_OP_LT          = 3;
+  PREDICATE_OP_LE          = 4;
+  PREDICATE_OP_GT          = 5;
+  PREDICATE_OP_GE          = 6;
+  PREDICATE_OP_IS_NULL     = 7;
+  PREDICATE_OP_IS_NOT_NULL = 8;
+  PREDICATE_OP_CONTAINS    = 9;
+  PREDICATE_OP_STARTS_WITH = 10;
+  PREDICATE_OP_ENDS_WITH   = 11;
+  PREDICATE_OP_IN          = 12;
+}
+
+// Aggregation pipeline (COUNT/SUM/AVG/MIN/MAX + optional GROUP BY) over a traversal source.
+// `aggregators` is order-significant (matches AggregateRow); empty list is InvalidArgument.
+// `group_by`: vertex-property name; rows sorted by key, missing values bucket into Null (ANSI SQL).
+message AggregateRequest {
+  TraverseRequest    source       = 1;
+  repeated Aggregator aggregators = 2;
+  string             group_by     = 3;
+  TxHandle           tx           = 4;
+}
+
+message Aggregator {
+  AggregatorKind kind = 1;
+  string         property = 2;  // required for SUM/AVG/MIN/MAX
+}
+
+enum AggregatorKind {
+  AGGREGATOR_KIND_UNSPECIFIED = 0;
+  AGGREGATOR_KIND_COUNT       = 1;
+  AGGREGATOR_KIND_SUM         = 2;
+  AGGREGATOR_KIND_AVG         = 3;
+  AGGREGATOR_KIND_MIN         = 4;
+  AGGREGATOR_KIND_MAX         = 5;
+}
+
+// Scalar value. Unset `value` oneof = SQL Null.
+message AggValue {
+  oneof value {
+    int64  int_val      = 1;
+    double double_val   = 2;
+    bool   bool_val     = 3;
+    string str_val      = 4;
+    int64  timestamp_ms = 5;
+  }
+}
+
+message AggregateRow {
+  AggValue key = 1;  // unset = ungrouped run; unset `value` = Null bucket
+  repeated AggValue values = 2;
+}
+
+message AggregateResponse {
+  repeated AggregateRow rows = 1;
+}
+
+// Cursor pagination over Traverse. Page 1: empty page_token. Page N+1: replay request with the
+// returned token. limit > 0 required. Cursor is kind-tagged; snapshot drift -> InvalidArgument.
+message TraversePaginatedRequest {
+  TraverseRequest source     = 1;
+  uint32          limit      = 2;
+  string          page_token = 3;
+  // When set, pagination runs inside the caller's tx; cursor snapshot must equal tx.start_ts.
+  TxHandle        tx         = 4;
+}
+
+message TraversePaginatedResponse {
+  repeated Vertex vertices        = 1;
+  string          next_page_token = 2;
+}
+
+// Cursor pagination over VectorSearch. Vectors are not yet MVCC-versioned, so the cursor's
+// snapshot tag is informational; cursor-kind and snapshot equality are still enforced across pages.
+message KnnPaginatedRequest {
+  VectorSearchRequest source     = 1;
+  uint32              limit      = 2;
+  string              page_token = 3;
+}
+
+message KnnPaginatedResponse {
+  repeated VectorSearchResult results         = 1;
+  string                      next_page_token = 2;
+}
+
+message VectorSearchRequest {
+  VectorValue query       = 1;
+  uint32      k           = 2;
+  string      vertex_type = 3;
+}
+
+message VectorSearchResult {
+  uint64 vertex_id = 1;
+  float  score     = 2;
+}
+
+message VectorSearchResponse {
+  repeated VectorSearchResult results = 1;
+}
+
+enum IsolationLevel {
+  ISOLATION_LEVEL_UNSPECIFIED       = 0;
+  ISOLATION_LEVEL_READ_COMMITTED    = 1;
+  ISOLATION_LEVEL_SNAPSHOT          = 2;
+  ISOLATION_LEVEL_SERIALIZABLE      = 3;
+}
+
+message BeginTxRequest {
+  IsolationLevel isolation = 1;
+}
+
+message BeginTxResponse {
+  TxHandle tx = 1;
+}
+
+message CommitTxRequest {
+  TxHandle tx = 1;
+}
+
+message CommitTxResponse {
+  Hlc commit_ts = 1;
+}
+
+message AbortTxRequest {
+  TxHandle tx = 1;
+}
+
+message AbortTxResponse {}
+
+// Batch read API. Item ids are opaque, used to correlate responses (return order is unspecified).
+// max_parallelism=0 -> server default; server clamps to its upper bound.
+message BatchQueryRequest {
+  repeated BatchQueryItem queries        = 1;
+  uint32                  max_parallelism = 2;
+}
+
+message BatchQueryItem {
+  string id = 1;
+  oneof query {
+    GetVertexRequest    get_vertex    = 2;
+    TraverseRequest     traverse      = 3;
+    VectorSearchRequest vector_search = 4;
+  }
+}
+
+message BatchQueryResponse {
+  repeated BatchQueryItemResult results = 1;
+}
+
+message BatchQueryItemResult {
+  string id = 1;
+  oneof result {
+    VertexResponse       vertex        = 2;
+    TraverseCollected    traverse      = 3;
+    VectorSearchResponse vector_search = 4;
+    BatchQueryError      error         = 5;
+  }
+}
+
+// Traverse bundled into a batch is collected, not streamed.
+message TraverseCollected {
+  repeated Vertex vertices = 1;
+}
+
+// `code` is a google.rpc.Code. One failed item never fails the batch.
+message BatchQueryError {
+  int32  code    = 1;
+  string message = 2;
+}

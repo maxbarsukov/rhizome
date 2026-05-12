@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package rhizome.v1;
+
+option java_package = "io.rhizome.proto.v1";
+option java_multiple_files = true;
+
+// Commands from the orchestrator to a node.
+service ControlService {
+  rpc AddReplica    (AddReplicaRequest)    returns (ControlAck);
+  rpc RemoveReplica (RemoveReplicaRequest) returns (ControlAck);
+  rpc TransferLeader(TransferLeaderRequest) returns (ControlAck);
+  rpc CreateShard   (CreateShardRequest)   returns (ControlAck);
+  rpc TakeSnapshot  (TakeSnapshotRequest)  returns (ControlAck);
+  rpc GetNodeStatus (GetNodeStatusRequest) returns (NodeStatus);
+}
+
+message AddReplicaRequest {
+  uint32 shard_id = 1;
+  uint64 node_id  = 2;
+  string address  = 3;  // host:port of the new peer
+}
+
+message RemoveReplicaRequest {
+  uint32 shard_id = 1;
+  uint64 node_id  = 2;
+}
+
+message TransferLeaderRequest {
+  uint32 shard_id     = 1;
+  uint64 target_node_id = 2;
+}
+
+message CreateShardRequest {
+  uint32 shard_id     = 1;
+  repeated NodePeer peers = 2;  // initial voter set
+}
+
+message NodePeer {
+  uint64 node_id = 1;
+  string address = 2;
+}
+
+message TakeSnapshotRequest {
+  uint32 shard_id = 1;
+}
+
+message GetNodeStatusRequest {}
+
+message NodeStatus {
+  uint64 node_id = 1;
+  repeated ShardStatus shards = 2;
+  uint64 uptime_sec = 3;
+}
+
+message ShardStatus {
+  uint32 shard_id       = 1;
+  bool   is_leader      = 2;
+  uint64 last_index     = 3;
+  uint64 committed_index = 4;
+  uint32 voter_count    = 5;
+}
+
+message ControlAck {
+  bool   ok    = 1;
+  string error = 2;
+}

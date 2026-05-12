@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ArgumentListWrapping:AutonomyEngine.kt$AutonomyEngine$("applied {} on shard {}: {} -> {}", action::class.simpleName, action.shardId, current.replicas, next.replicas)</ID>
+    <ID>ArgumentListWrapping:HealthMonitorTest.kt$HealthMonitorTest$(registry, probe, pollInterval = 10.milliseconds, unhealthyThreshold = 3, scope = scope)</ID>
+    <ID>LongMethod:Main.kt$fun main(args: Array&lt;String>)</ID>
+    <ID>LoopWithTooManyJumpStatements:AutonomyEngine.kt$AutonomyEngine$for</ID>
+    <ID>MagicNumber:OrchestratorConfig.kt$65535</ID>
+    <ID>MagicNumber:OrchestratorConfig.kt$OrchestratorConfig$4096</ID>
+    <ID>MagicNumber:OrchestratorConfig.kt$OrchestratorConfig$7</ID>
+    <ID>MatchingDeclarationName:HealthRouting.kt$Readiness</ID>
+    <ID>PropertyWrapping:HealthMonitorTest.kt$HealthMonitorTest$val monitor = HealthMonitor(registry, probe, pollInterval = 10.milliseconds, unhealthyThreshold = 3, scope = scope)</ID>
+    <ID>SpreadOperator:Main.kt$(*cfg.etcdEndpoints.map { normalizeEndpoint(it) }.toTypedArray())</ID>
+    <ID>UseCheckOrError:ControlClientPool.kt$ControlClientPool$throw IllegalStateException("no control-plane endpoint registered for node $nodeId")</ID>
+    <ID>Wrapping:HealthMonitorTest.kt$HealthMonitorTest$;</ID>
+  </CurrentIssues>
+</SmellBaseline>

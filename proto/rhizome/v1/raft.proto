@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package rhizome.v1;
+
+option java_package = "io.rhizome.proto.v1";
+option java_multiple_files = true;
+
+// Carries raft-rs messages between peers; wrapping them isolates our wire format
+// from raft-rs proto evolution.
+service RaftTransport {
+  rpc Step(stream RaftEnvelope) returns (stream RaftAck);
+
+  // Receiver stages chunks to disk then applies via RocksDB checkpoint ingest.
+  rpc InstallSnapshot(stream SnapshotChunk) returns (InstallSnapshotResponse);
+}
+
+message RaftEnvelope {
+  uint64 group_id     = 1;
+  uint64 from_node_id = 2;
+  uint64 to_node_id   = 3;
+  bytes  raft_message = 4;  // serialized raft::prelude::Message
+}
+
+message RaftAck {
+  uint64 group_id = 1;
+  bool   ok       = 2;
+  string error    = 3;
+}
+
+message SnapshotChunk {
+  uint64 group_id    = 1;
+  uint64 snapshot_id = 2;
+  uint64 offset      = 3;
+  bytes  data        = 4;
+  bool   last        = 5;
+  string relative_path = 6;  // file path within the snapshot bundle
+}
+
+message InstallSnapshotResponse {
+  bool   ok    = 1;
+  string error = 2;
+}

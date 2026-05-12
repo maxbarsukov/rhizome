@@ -1,0 +1,33 @@
+# Scrapes metastore, orchestrator, and data-plane nodes via docker DNS.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    stack: rhizome
+
+scrape_configs:
+  - job_name: metastore
+    static_configs:
+      - targets:
+          - metastore1:7783
+          - metastore2:7783
+          - metastore3:7783
+        labels:
+          tier: metastore
+
+  - job_name: orchestrator
+    static_configs:
+      - targets:
+          - orchestrator1:8080
+          - orchestrator2:8080
+        labels:
+          tier: orchestrator
+
+  - job_name: node
+    static_configs:
+      - targets:
+          - node1:7003
+          - node2:7003
+          - node3:7003
+        labels:
+          tier: node

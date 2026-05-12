@@ -1,0 +1,264 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": { "type": "grafana", "uid": "-- Grafana --" },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "target": { "limit": 100, "matchAny": false, "tags": [], "type": "dashboard" },
+        "type": "dashboard"
+      }
+    ]
+  },
+  "description": "Rhizome control plane: metastore raft, orchestrator slow path, node fast path. Fast-vs-slow cycle detection, raft health, watch lag.",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "type": "row",
+      "title": "Metastore raft",
+      "id": 100,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 },
+      "collapsed": false
+    },
+    {
+      "type": "timeseries",
+      "title": "Leader transitions (rate)",
+      "id": 1,
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Counter increments on every observed change in MetastoreNode.leader_id (background poller, 200 ms tick). A flat zero line under load is the healthy state - non-zero rate indicates raft churn.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rate(rhizome_metastore_leader_transitions[1m])",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Propose latency (avg, ms)",
+      "id": 2,
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Averaged inside the metastore service (sum/count window). Spikes correlate with raft replication or rocksdb flushes. SLO: p95 < 50 ms under steady-state.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max", "mean"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rhizome_metastore_propose_latency_ms_avg",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Applied index per replica",
+      "id": 3,
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Per-replica state-machine apply progress. Healthy: three flat lines tracking together within a few entries. Diverging lines = follower lag.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 9 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 0 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rhizome_metastore_applied_index",
+          "legendFormat": "{{instance}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Watch hub: lag max & active subscribers",
+      "id": 4,
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "watch_lag_ms_max - max delivery delay since last sample (events stamped published_at_ms by WatchHub::publish, lag computed by service watch loop). watchers_active - current subscriber count. Lag > propose-latency window means a slow consumer.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 9 },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10 }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "watch_lag_ms_max" }, "properties": [{ "id": "unit", "value": "ms" }] },
+          { "matcher": { "id": "byName", "options": "watchers_active" }, "properties": [{ "id": "unit", "value": "short" }, { "id": "custom.axisPlacement", "value": "right" }] }
+        ]
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "expr": "rhizome_metastore_watch_lag_ms_max",
+          "legendFormat": "watch_lag_ms_max ({{instance}})",
+          "refId": "A"
+        },
+        {
+          "expr": "rhizome_metastore_watchers_active",
+          "legendFormat": "watchers_active ({{instance}})",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Deadlock detection - fast vs slow path",
+      "id": 101,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 17 },
+      "collapsed": false
+    },
+    {
+      "type": "timeseries",
+      "title": "Probe rate (fast path, by kind)",
+      "id": 5,
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "CMH probe traffic across the data-plane. dropped covers dedup + invalid-path + TTL-exhausted. cycle_detected is the fast-path counterpart to slow-path cycles_detected.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 18 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        { "expr": "sum(rate(rhizome_deadlock_probe_sent_total[1m]))", "legendFormat": "sent", "refId": "A" },
+        { "expr": "sum(rate(rhizome_deadlock_probe_received_total[1m]))", "legendFormat": "received", "refId": "B" },
+        { "expr": "sum(rate(rhizome_deadlock_probe_dropped_total[1m]))", "legendFormat": "dropped", "refId": "C" },
+        { "expr": "sum(rate(rhizome_deadlock_probe_cycle_detected_total[1m]))", "legendFormat": "cycle_detected", "refId": "D" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Cycles detected - fast vs slow",
+      "id": 6,
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Side-by-side comparison: fast-path CMH cycles (rhizome-node, sub-50ms SLA) vs slow-path Tarjan cycles (orchestrator, 5s tick). Slow path acts as a safety net - a sustained gap means CMH is falling behind.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 18 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        { "expr": "sum(rate(rhizome_deadlock_probe_cycle_detected_total[1m]))", "legendFormat": "fast (CMH)", "refId": "A" },
+        { "expr": "sum(rate(rhizome_deadlock_slow_cycles_detected_total[1m]))", "legendFormat": "slow (Tarjan)", "refId": "B" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Slow-path tick latency (quantiles)",
+      "id": 7,
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "histogram_quantile over the orchestrator slow-path Timer (Micrometer publishPercentileHistogram, 1ms-2s range). p99 > 1s = slow-path is approaching its 5s SLA.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 26 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum by (le) (rate(rhizome_deadlock_slow_tick_seconds_bucket[5m])))", "legendFormat": "p50", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(rhizome_deadlock_slow_tick_seconds_bucket[5m])))", "legendFormat": "p95", "refId": "B" },
+        { "expr": "histogram_quantile(0.99, sum by (le) (rate(rhizome_deadlock_slow_tick_seconds_bucket[5m])))", "legendFormat": "p99", "refId": "C" }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Slow-path aborts fanout",
+      "id": 8,
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Per-shard Abort RPCs successfully dispatched by the slow-path engine after a victim is chosen. One cycle => N dispatches (N = victim shard membership). A spike here without a matching fast-path cycle drop means CMH missed the cycle.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 26 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": { "mode": "palette-classic" },
+          "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 10 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        { "expr": "sum(rate(rhizome_deadlock_slow_aborts_fanout_total[1m]))", "legendFormat": "aborts", "refId": "A" }
+      ]
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["rhizome", "control-plane", "deadlock"],
+  "templating": { "list": [] },
+  "time": { "from": "now-15m", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Rhizome - Control Plane",
+  "uid": "rhizome-control-plane",
+  "version": 1,
+  "weekStart": ""
+}
