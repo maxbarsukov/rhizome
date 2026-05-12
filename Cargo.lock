@@ -587,7 +587,7 @@ dependencies = [
  "tokio",
  "tokio-stream",
  "tonic",
- "tonic-build",
+ "tonic-build 0.12.3",
  "tower 0.4.13",
  "tower-service",
 ]
@@ -1803,7 +1803,7 @@ version = "0.3.0"
 dependencies = [
  "prost",
  "tonic",
- "tonic-build",
+ "tonic-build 0.14.6",
 ]
 
 [[package]]
@@ -2417,6 +2417,18 @@ dependencies = [
  "proc-macro2",
  "prost-build",
  "prost-types",
+ "quote",
+ "syn",
+]
+
+[[package]]
+name = "tonic-build"
+version = "0.14.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c68f61875ac5293cf72e6c8cf0158086428c82c37229e98c840878f1706b0322"
+dependencies = [
+ "prettyplease",
+ "proc-macro2",
  "quote",
  "syn",
 ]
