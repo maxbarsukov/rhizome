@@ -6,7 +6,7 @@ plugins {
 
 description = "rhizome orchestrator: placement, schema registry, deadlock slow path, load forecasting"
 
-val ktorVersion = "2.3.12"
+val ktorVersion = "3.4.3"
 val coroutinesVersion = "1.9.0"
 val serializationVersion = "1.7.3"
 val slf4jVersion = "2.0.16"
