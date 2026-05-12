@@ -1,0 +1,15 @@
+# cargo-tarpaulin workspace coverage. CI gate is `cargo tarpaulin --fail-under 70`.
+
+[default]
+workspace = true
+all-features = true
+timeout = "300s"
+skip-clean = true
+
+# Generated and benchmark code only - integration tests stay instrumented
+# (they cover cross-module seams that unit tests stub out).
+exclude-files = [
+    "crates/rhizome-proto/build.rs",
+    "crates/*/benches/*",
+    "target/*",
+]

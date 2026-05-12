@@ -1,0 +1,49 @@
+[package]
+name = "rhizome-metastore"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme.workspace = true
+description = "Replicated raft-backed metastore holding control-plane state (ADR-005)"
+keywords = ["raft", "metastore", "distributed", "consensus"]
+categories = ["database-implementations"]
+publish = false
+
+[lib]
+name = "rhizome_metastore"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rhizome-metastore"
+path = "src/bin/rhizome_metastore.rs"
+
+[dependencies]
+bedrock = { path = "../bedrock" }
+clockwork-ferryman = { path = "../clockwork-ferryman" }
+rhizome-proto = { path = "../rhizome-proto" }
+
+tokio = { version = "1", features = ["full"] }
+tonic = "0.12"
+prost = "0.13"
+async-trait = "0.1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+futures = "0.3"
+tokio-stream = { version = "0.1", features = ["net"] }
+axum = { version = "0.7", default-features = false, features = ["http1", "tokio"] }
+clap = { version = "4", features = ["derive", "env"] }
+tempfile = "3"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }
+raft = { version = "0.7", default-features = false, features = ["protobuf-codec"] }

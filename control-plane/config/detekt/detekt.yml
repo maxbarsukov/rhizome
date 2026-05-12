@@ -1,0 +1,96 @@
+# Detekt config for rhizome control plane.
+# `buildUponDefaultConfig = true` in build.gradle.kts means unspecified
+# rules keep their upstream defaults; this file overrides only where the
+# project-specific policy diverges.
+
+build:
+  maxIssues: 0
+  excludeCorrectable: false
+
+# Complexity thresholds - tuned for the Ktor + GraphQL style of the
+# gateway, which has naturally branchy resolvers.
+complexity:
+  LongMethod:
+    threshold: 80
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 10
+  TooManyFunctions:
+    thresholdInFiles: 40
+    thresholdInClasses: 25
+    thresholdInInterfaces: 20
+    thresholdInObjects: 20
+    thresholdInEnums: 30
+  CyclomaticComplexMethod:
+    threshold: 20
+
+# Naming: we spell out domain acronyms in CamelCase (e.g. `GraphQlEngine`,
+# not `GraphQLEngine`) - suppress the default acronym rule.
+naming:
+  ConstructorParameterNaming:
+    active: true
+  FunctionNaming:
+    active: true
+  VariableNaming:
+    active: true
+  ForbiddenClassName:
+    active: false
+
+style:
+  MaxLineLength:
+    maxLineLength: 140
+    excludePackageStatements: true
+    excludeImportStatements: true
+  MagicNumber:
+    ignoreNumbers:
+      - "-1"
+      - "0"
+      - "1"
+      - "2"
+      - "100"
+      - "1000"
+    ignoreHashCodeFunction: true
+    ignoreEnums: true
+    ignoreAnnotation: true
+    ignoreConstantDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignorePropertyDeclaration: true
+  ReturnCount:
+    max: 5
+  WildcardImport:
+    active: true
+    excludeImports:
+      - java.util.*
+  UnnecessaryAbstractClass:
+    active: false
+  # gRPC service impls emit `@Throws(Exception::class)` by convention.
+  ThrowsCount:
+    max: 4
+
+formatting:
+  active: true
+  android: false
+  autoCorrect: false
+  MaximumLineLength:
+    active: true
+    maxLineLength: 140
+  Indentation:
+    active: true
+    indentSize: 4
+
+potential-bugs:
+  LateinitUsage:
+    active: true
+    ignoreAnnotated:
+      - "javax.inject.Inject"
+
+# Exception handling - relaxed here because raft/bedrock errors cross
+# a JNI + gRPC boundary and are wrapped at the edge.
+exceptions:
+  TooGenericExceptionCaught:
+    active: false
+  InstanceOfCheckForException:
+    active: true
+  SwallowedException:
+    active: true
+    allowedExceptionNameRegex: "_|(ignore|expected).*"

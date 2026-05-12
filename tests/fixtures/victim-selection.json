@@ -1,0 +1,193 @@
+{
+  "_comment": "Cross-language fixtures for the deadlock victim selector (ADR-004). Consumed by both the Rust and Kotlin implementations; divergence breaks the determinism invariant that fast-path and slow-path pick the same victim for an equivalent (cycle, cost) snapshot.",
+  "cases": [
+    {
+      "name": "single-candidate",
+      "cycle": [1, 2],
+      "costs": [{"tx_id": 2, "op_count": 5, "started_ms": 0}],
+      "now_ms": 1000,
+      "expected_victim": 2
+    },
+    {
+      "name": "minimum-score-wins",
+      "cycle": [1, 2, 3],
+      "costs": [
+        {"tx_id": 1, "op_count": 5, "started_ms": 0},
+        {"tx_id": 2, "op_count": 1, "started_ms": 0},
+        {"tx_id": 3, "op_count": 10, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 2
+    },
+    {
+      "name": "exact-tie-breaks-on-min-unsigned-id",
+      "cycle": [3, 2, 1],
+      "costs": [
+        {"tx_id": 1, "op_count": 1, "started_ms": 0},
+        {"tx_id": 2, "op_count": 1, "started_ms": 0},
+        {"tx_id": 3, "op_count": 1, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 1
+    },
+    {
+      "name": "large-id-loses-on-tie",
+      "cycle": [18446744073709551614, 5],
+      "costs": [
+        {"tx_id": 18446744073709551614, "op_count": 1, "started_ms": 0},
+        {"tx_id": 5, "op_count": 1, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 5
+    },
+    {
+      "name": "empty-cost-map-returns-null",
+      "cycle": [1, 2],
+      "costs": [],
+      "now_ms": 1000,
+      "expected_victim": null
+    },
+    {
+      "name": "skip-member-without-cost-entry",
+      "cycle": [1, 2],
+      "costs": [{"tx_id": 2, "op_count": 3, "started_ms": 0}],
+      "now_ms": 1000,
+      "expected_victim": 2
+    },
+    {
+      "name": "age-dominates-op-count-when-op-count-small",
+      "cycle": [1, 2],
+      "costs": [
+        {"tx_id": 1, "op_count": 1, "started_ms": 0},
+        {"tx_id": 2, "op_count": 1, "started_ms": 900}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 2
+    },
+    {
+      "name": "op-count-dominates-when-age-close",
+      "cycle": [1, 2],
+      "costs": [
+        {"tx_id": 1, "op_count": 100, "started_ms": 0},
+        {"tx_id": 2, "op_count": 2, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 2
+    },
+    {
+      "name": "future-started-ms-treated-as-zero-age",
+      "cycle": [1, 2],
+      "costs": [
+        {"tx_id": 1, "op_count": 10, "started_ms": 2000},
+        {"tx_id": 2, "op_count": 20, "started_ms": 500}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 1
+    },
+    {
+      "name": "zero-op-count-gives-zero-score",
+      "cycle": [1, 2],
+      "costs": [
+        {"tx_id": 1, "op_count": 0, "started_ms": 0},
+        {"tx_id": 2, "op_count": 1, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 1
+    },
+    {
+      "name": "zero-age-gives-zero-score",
+      "cycle": [1, 2],
+      "costs": [
+        {"tx_id": 1, "op_count": 1, "started_ms": 1000},
+        {"tx_id": 2, "op_count": 1, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 1
+    },
+    {
+      "name": "three-way-tie-min-id-wins",
+      "cycle": [10, 20, 30],
+      "costs": [
+        {"tx_id": 10, "op_count": 2, "started_ms": 0},
+        {"tx_id": 20, "op_count": 2, "started_ms": 0},
+        {"tx_id": 30, "op_count": 2, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 10
+    },
+    {
+      "name": "single-member-cycle",
+      "cycle": [42],
+      "costs": [{"tx_id": 42, "op_count": 5, "started_ms": 0}],
+      "now_ms": 1000,
+      "expected_victim": 42
+    },
+    {
+      "name": "empty-cycle-returns-null",
+      "cycle": [],
+      "costs": [{"tx_id": 1, "op_count": 1, "started_ms": 0}],
+      "now_ms": 1000,
+      "expected_victim": null
+    },
+    {
+      "name": "large-op-count-no-overflow",
+      "cycle": [1, 2],
+      "costs": [
+        {"tx_id": 1, "op_count": 4294967295, "started_ms": 0},
+        {"tx_id": 2, "op_count": 4294967296, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 1
+    },
+    {
+      "name": "mixed-missing-and-present-costs",
+      "cycle": [1, 2, 3, 4],
+      "costs": [
+        {"tx_id": 1, "op_count": 100, "started_ms": 0},
+        {"tx_id": 4, "op_count": 1, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 4
+    },
+    {
+      "name": "max-u64-tx-id-participates",
+      "cycle": [18446744073709551615, 1],
+      "costs": [
+        {"tx_id": 18446744073709551615, "op_count": 1, "started_ms": 0},
+        {"tx_id": 1, "op_count": 2, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 18446744073709551615
+    },
+    {
+      "name": "duplicate-tx-in-cycle-skipped-in-best",
+      "cycle": [1, 1, 2],
+      "costs": [
+        {"tx_id": 1, "op_count": 5, "started_ms": 0},
+        {"tx_id": 2, "op_count": 1, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 2
+    },
+    {
+      "name": "strictly-minimal-age-wins-equal-ops",
+      "cycle": [1, 2],
+      "costs": [
+        {"tx_id": 1, "op_count": 10, "started_ms": 100},
+        {"tx_id": 2, "op_count": 10, "started_ms": 500}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 2
+    },
+    {
+      "name": "cost-entry-for-non-cycle-member-ignored",
+      "cycle": [1, 2],
+      "costs": [
+        {"tx_id": 1, "op_count": 5, "started_ms": 0},
+        {"tx_id": 99, "op_count": 0, "started_ms": 0}
+      ],
+      "now_ms": 1000,
+      "expected_victim": 1
+    }
+  ]
+}

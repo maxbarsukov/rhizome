@@ -1,0 +1,135 @@
+syntax = "proto3";
+
+package rhizome.v1;
+
+option java_package = "io.rhizome.proto.v1";
+option java_multiple_files = true;
+
+// Replicated KV substrate that backs the orchestrator's control plane (ADR-005, ADR-007).
+// Analogous to etcd under Kubernetes. Distinct from ControlService (placement/registry).
+service MetastoreService {
+  // Replies NOT_LEADER + leader_hint if called against a follower; client retries.
+  rpc Propose(ProposeRequest) returns (ProposeResponse);
+
+  // linearizable=true routes through ReadIndex; otherwise local follower view.
+  rpc Read(MetaReadRequest) returns (MetaReadResponse);
+
+  rpc ReadPrefix(ReadPrefixRequest) returns (ReadPrefixResponse);
+
+  // Returns the committed index for coordinating reads across multiple keys.
+  rpc ReadIndex(ReadIndexRequest) returns (ReadIndexResponse);
+
+  // At-least-once watch; clients dedup on mod_index. since_index=0 means "from now".
+  rpc Watch(WatchRequest) returns (stream WatchEvent);
+}
+
+message ProposeRequest {
+  Command cmd = 1;
+}
+
+message ProposeResponse {
+  uint64 applied_index = 1;
+  optional string leader_hint = 2;  // set when this server is not the leader
+  bytes result = 3;  // command-specific JSON-encoded outcome
+}
+
+// Prefixed Meta* to avoid clashing with ReadRequest/ReadResponse in internal.proto.
+message MetaReadRequest {
+  string key = 1;
+  bool linearizable = 2;
+}
+
+message MetaReadResponse {
+  optional bytes value = 1;
+  uint64 read_index = 2;
+}
+
+message ReadPrefixRequest {
+  string prefix = 1;
+  bool linearizable = 2;
+}
+
+message ReadPrefixResponse {
+  repeated KvEntry entries = 1;
+  uint64 read_index = 2;
+}
+
+message KvEntry {
+  string key = 1;
+  bytes value = 2;
+  uint64 mod_index = 3;
+}
+
+message ReadIndexRequest {}
+message ReadIndexResponse {
+  uint64 read_index = 1;
+  optional string leader_hint = 2;
+}
+
+message WatchRequest {
+  string prefix = 1;
+  uint64 since_index = 2;
+}
+
+message WatchEvent {
+  enum Kind {
+    UPSERT = 0;
+    DELETE = 1;
+    EXPIRE = 2;
+  }
+  Kind kind = 1;
+  string key = 2;
+  optional bytes value = 3;
+  uint64 mod_index = 4;
+}
+
+// Commands written to raft log, applied by MetastoreStateMachine.
+
+message Command {
+  oneof kind {
+    PutWait put_wait = 1;
+    DeleteWait delete_wait = 2;
+    AcquireLeader acquire_leader = 3;
+    RenewLeader renew_leader = 4;
+    ReleaseLeader release_leader = 5;
+    RecordAbort record_abort = 6;
+  }
+}
+
+// Idempotent shard wait-edge snapshot; state machine replaces previous entry for shard_id.
+// TTL is set by the state machine (2x reporter tick), not the caller.
+message PutWait {
+  uint32 shard_id      = 1;
+  bytes  snapshot_json = 2;
+}
+
+message DeleteWait {
+  uint32 shard_id = 1;
+}
+
+// CAS on /control/leader: succeeds iff current lease expired or key absent.
+// State machine uses max(own_clock, now_ms) to avoid client-clock skew.
+message AcquireLeader {
+  uint64 holder_id = 1;
+  uint64 now_ms    = 2;
+  uint64 ttl_ms    = 3;
+}
+
+// Extends expire_ms; FailedPrecondition if holder_id mismatch.
+message RenewLeader {
+  uint64 holder_id = 1;
+  uint64 now_ms    = 2;
+  uint64 ttl_ms    = 3;
+}
+
+message ReleaseLeader {
+  uint64 holder_id = 1;
+}
+
+// Replicated equivalent of the engine's recentAborts cooldown, so a failing-over leader doesn't re-abort.
+message RecordAbort {
+  uint64 tx_id  = 1;
+  repeated uint64 cycle = 2;
+  uint64 now_ms = 3;
+  uint64 ttl_ms = 4;
+}

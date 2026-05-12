@@ -1,0 +1,31 @@
+[package]
+name = "transaxxxtion"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme.workspace = true
+description = "Transaction manager for rhizome: MVCC, SSI, Percolator 2PC, TrueTime commit-wait"
+keywords = ["graph", "transactions", "mvcc", "percolator", "ssi"]
+categories = ["database-implementations"]
+
+[lints]
+workspace = true
+
+[dependencies]
+bedrock = { path = "../bedrock" }
+rhizome-common = { path = "../rhizome-common" }
+rhizome-proto = { path = "../rhizome-proto" }
+rocksdb = "0.24"
+prost = "0.13"
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile = "3.12"
+proptest = "1.5"
+serde = { workspace = true }
+serde_json = { workspace = true }

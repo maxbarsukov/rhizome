@@ -1,0 +1,44 @@
+[package]
+name = "pathfinder-pete"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme.workspace = true
+description = "Graph traversal, shortest-path and vector query layer for rhizome"
+keywords = ["graph", "traversal", "hnsw", "vector-search", "knn"]
+categories = ["algorithms"]
+
+[lints]
+workspace = true
+
+[dependencies]
+bedrock = { path = "../bedrock" }
+transaxxxtion = { path = "../transaxxxtion" }
+rhizome-common = { path = "../rhizome-common" }
+rhizome-proto = { path = "../rhizome-proto" }
+base64 = "0.22"
+tokio-util = "0.7"
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile = "3.12"
+rand = "0.8"
+criterion = { version = "0.5", default-features = false, features = ["rayon", "cargo_bench_support"] }
+tokio = { version = "1", features = ["rt", "macros", "time"] }
+
+[[bench]]
+name = "bfs"
+harness = false
+
+[[bench]]
+name = "knn"
+harness = false
+
+[[bench]]
+name = "cursor"
+harness = false

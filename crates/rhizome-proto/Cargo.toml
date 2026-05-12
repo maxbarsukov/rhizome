@@ -1,0 +1,26 @@
+[package]
+name = "rhizome-proto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme.workspace = true
+description = "Generated protobuf/gRPC types for rhizome v1 wire protocol"
+keywords = ["graph", "protobuf", "grpc", "generated", "tonic"]
+categories = ["api-bindings"]
+
+[lints]
+workspace = true
+
+[dependencies]
+prost = "0.13"
+tonic = "0.12"
+
+[build-dependencies]
+tonic-build = "0.12"
+
+[dev-dependencies]
+prost = "0.13"

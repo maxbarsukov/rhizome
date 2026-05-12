@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+title: rhizome
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: Barsukov
+    given-names: Max
+    email: maxbarsukov@bk.ru
+version: 0.3.0
+date-released: 2026-05-07
+repository-code: "https://github.com/maxbarsukov/rhizome"
+url: "https://github.com/maxbarsukov/rhizome"
+license: MIT
+abstract: >-
+  rhizome is a horizontally scalable graph database for very large
+  property graphs. It combines Serializable Snapshot Isolation, a
+  TrueTime-style commit-wait for external consistency, Multi-Raft
+  replication, a native HNSW vector index, and Leiden-driven semantic
+  sharding behind a single GraphQL surface.
+keywords:
+  - graph-database
+  - distributed-systems
+  - raft
+  - mvcc
+  - serializable-snapshot-isolation
+  - percolator-2pc
+  - vector-search
+  - hnsw
+  - rust
+  - kotlin

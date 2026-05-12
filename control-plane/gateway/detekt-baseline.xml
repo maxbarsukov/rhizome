@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ImportOrdering:MappingTest.kt$import io.rhizome.proto.v1.Direction as ProtoDirection import io.rhizome.proto.v1.Edge as ProtoEdge import io.rhizome.proto.v1.Property as ProtoProperty import io.rhizome.proto.v1.PropertyValue as ProtoPropertyValue import io.rhizome.proto.v1.Vertex as ProtoVertex import kotlin.test.Test import kotlin.test.assertEquals import kotlin.test.assertFailsWith import kotlin.test.assertNull</ID>
+    <ID>ImportOrdering:Resolvers.kt$import io.rhizome.chrysalis.InMemorySchemaRegistry import io.rhizome.chrysalis.SchemaRegistry import io.rhizome.chrysalis.ValidationError import io.rhizome.chrysalis.Validator import io.rhizome.gateway.routing.RoutingException import io.rhizome.gateway.routing.ShardRouter import io.rhizome.proto.v1.CreateEdgeRequest import io.rhizome.proto.v1.CreateVertexRequest import io.rhizome.proto.v1.DeleteMode import io.rhizome.proto.v1.DeleteVertexRequest import io.rhizome.proto.v1.Direction as ProtoDirection import io.rhizome.proto.v1.GetVertexRequest import io.rhizome.proto.v1.TraverseRequest import io.rhizome.proto.v1.Vertex as ProtoVertex import kotlinx.coroutines.Dispatchers import kotlinx.coroutines.guava.await import kotlinx.coroutines.withContext</ID>
+    <ID>MagicNumber:GatewayConfig.kt$65535</ID>
+    <ID>MagicNumber:GatewayConfig.kt$GatewayConfig$4096</ID>
+    <ID>MagicNumber:GatewayConfig.kt$GatewayConfig$60_000</ID>
+    <ID>MagicNumber:Resolvers.kt$ResolverException.Companion$400</ID>
+    <ID>MagicNumber:Resolvers.kt$ResolverException.Companion$503</ID>
+    <ID>MatchingDeclarationName:HealthRouting.kt$Readiness</ID>
+    <ID>MaxLineLength:SchemaEnforcementTest.kt$SchemaEnforcementTest$"""{"query":"mutation { createVertex(input: {id: 2, type: \"user\", properties: [{name: \"email\", value: {stringValue: \"a@b.c\"}}]}) { id } }"}"""</ID>
+    <ID>MaximumLineLength:SchemaEnforcementTest.kt$SchemaEnforcementTest$ </ID>
+    <ID>NoMultipleSpaces:Mapping.kt$ </ID>
+    <ID>NoUnusedImports:GraphQlRouting.kt$io.rhizome.gateway.graphql.GraphQlRouting.kt</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:GraphQlRoutingTest.kt$GraphQlRoutingTest.FakeRhizomeService$@Volatile private var traverseReply: List&lt;Vertex> = emptyList()</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:MappingTest.kt$MappingTest$@Suppress("UNCHECKED_CAST") val props = vertexToMap(v)["properties"] as List&lt;Map&lt;String, Any?>></ID>
+    <ID>SpreadOperator:Main.kt$(*cfg.etcdEndpoints.map(::normalizeEndpoint).toTypedArray())</ID>
+    <ID>SwallowedException:Resolvers.kt$Resolvers$e: RoutingException</ID>
+    <ID>SwallowedException:ShardRouter.kt$ShardRouter$e: IllegalStateException</ID>
+    <ID>ThrowsCount:ShardRouter.kt$ShardRouter$suspend fun route(vertexId: Long): Route</ID>
+    <ID>UseCheckOrError:NodeClientPool.kt$NodeClientPool$throw IllegalStateException("no rhizome endpoint registered for node $nodeId")</ID>
+  </CurrentIssues>
+</SmellBaseline>

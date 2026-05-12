@@ -1,0 +1,29 @@
+# Rust
+/target/
+**/*.rs.bk
+Cargo.lock.bak
+
+# Gradle / Kotlin
+.gradle/
+build/
+**/build/
+!src/**/build/
+out/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Local dev data
+/data/
+*.log
+
+# Python e2e venvs
+.venv/
+__pycache__/
+
+# Dev mTLS bundle - regenerate via deploy/scripts/gen-test-pki.sh.
+# Never commit private keys, not even self-signed dev ones.
+deploy/tls/

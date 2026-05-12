@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package rhizome.v1;
+
+import "rhizome/v1/common.proto";
+
+option java_package = "io.rhizome.proto.v1";
+option java_multiple_files = true;
+
+// Payload of a raft-replicated graph mutation. One or more Ops applied atomically as
+// a single RocksDB WriteBatch. Apply path is deterministic across replicas.
+message WriteCommand {
+  repeated Op ops = 1;
+
+  // MVCC version timestamp (proposer-stamped from TrueTime). 0 = autocommit, bypass MVCC.
+  uint64 commit_at_ms = 5;
+
+  // Idempotency: empty = run unconditionally; non-empty = claim in CF_IDEMPOTENCY first.
+  bytes idempotency_key = 2;
+  uint64 idempotency_now_ms = 3;     // proposer wall clock at propose time
+  uint64 idempotency_expires_ms = 4; // claim expiry
+}
+
+message Op {
+  oneof kind {
+    Vertex            put_vertex          = 1;
+    VertexDelete      delete_vertex       = 2;
+    Edge              put_edge            = 3;
+    EdgeDelete        delete_edge         = 4;
+    VectorPut         put_vector          = 5;
+    uint64            delete_vector       = 6;
+    SoftDeleteVertex  soft_delete_vertex  = 7;
+    SoftDeleteEdge    soft_delete_edge    = 8;
+    RestoreVertexOp   restore_vertex      = 9;
+    RestoreEdgeOp     restore_edge        = 10;
+  }
+}
+
+message VertexDelete {
+  uint64 id      = 1;
+  bool   cascade = 2;
+}
+
+message EdgeDelete {
+  uint64 from      = 1;
+  uint64 to        = 2;
+  string edge_type = 3;
+}
+
+// Proposer-stamped wall clock times (apply path must stay deterministic).
+message SoftDeleteVertex {
+  uint64 id             = 1;
+  bool   cascade        = 2;
+  uint64 deleted_at_ms  = 3;
+  uint64 expires_at_ms  = 4;
+}
+
+message SoftDeleteEdge {
+  uint64 from           = 1;
+  uint64 to             = 2;
+  string edge_type      = 3;
+  uint64 deleted_at_ms  = 4;
+  uint64 expires_at_ms  = 5;
+}
+
+message RestoreVertexOp {
+  uint64 id              = 1;
+  uint64 restore_at_ms   = 2;
+  uint64 expiry_check_ms = 3;  // restore rejected if tombstone expired before this
+}
+
+message RestoreEdgeOp {
+  uint64 from            = 1;
+  uint64 to              = 2;
+  string edge_type       = 3;
+  uint64 restore_at_ms   = 4;
+  uint64 expiry_check_ms = 5;
+}
+
+message VectorPut {
+  uint64      vertex_id = 1;
+  VectorValue vector    = 2;
+}

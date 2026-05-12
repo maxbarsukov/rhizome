@@ -1,0 +1,20 @@
+[package]
+name = "rhizome-common"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+readme.workspace = true
+description = "Shared types for rhizome: ids, errors, hybrid logical clock"
+keywords = ["graph", "database", "distributed", "hlc"]
+categories = ["data-structures"]
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
