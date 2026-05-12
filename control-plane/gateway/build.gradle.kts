@@ -11,7 +11,7 @@ val coroutinesVersion = "1.9.0"
 val serializationVersion = "1.7.3"
 val slf4jVersion = "2.0.16"
 val logbackVersion = "1.5.12"
-val jetcdVersion = "0.8.3"
+val jetcdVersion = "0.8.6"
 
 // jetcd 0.8.3 requires grpc-core <= 1.66.0.
 val grpcVersion = "1.66.0"
