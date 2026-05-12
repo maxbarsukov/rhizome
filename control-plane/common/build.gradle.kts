@@ -8,7 +8,7 @@ plugins {
 
 description = "rhizome control-plane shared library: generated proto, DTOs, metastore client, retry/TLS helpers"
 
-val protobufVersion = "4.28.3"
+val protobufVersion = "4.34.1"
 // jetcd 0.8.3 requires grpc-core <= 1.66.0. Keep this pin aligned across subprojects.
 val grpcVersion = "1.66.0"
 
