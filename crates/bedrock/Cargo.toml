@@ -19,7 +19,7 @@ workspace = true
 rhizome-common = { path = "../rhizome-common" }
 rhizome-proto = { path = "../rhizome-proto" }
 rocksdb = "0.24"
-prost = "0.13"
+prost = "0.14"
 thiserror.workspace = true
 tracing.workspace = true
 

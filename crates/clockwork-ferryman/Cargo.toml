@@ -21,7 +21,7 @@ rhizome-proto = { path = "../rhizome-proto" }
 bedrock = { path = "../bedrock" }
 raft = { version = "0.7", default-features = false, features = ["protobuf-codec", "default-logger"] }
 protobuf = "2.28"
-prost = "0.13"
+prost = "0.14"
 rocksdb = "0.24"
 tonic = { version = "0.12", features = ["tls"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "net", "time"] }
