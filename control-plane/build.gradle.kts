@@ -2,7 +2,7 @@
 // and Dokka. jetcd 0.8.3 requires grpc-core <= 1.66.0 - pinned in subprojects.
 
 plugins {
-    kotlin("jvm") version "2.0.21" apply false
+    kotlin("jvm") version "2.3.21" apply false
     id("io.gitlab.arturbosch.detekt") version "1.23.7" apply false
     id("org.jetbrains.kotlinx.kover") version "0.8.3"
     id("org.jetbrains.dokka") version "1.9.20"
