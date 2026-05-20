@@ -15,7 +15,7 @@ val jetcdVersion = "0.8.3"
 // jetcd 0.8.3 trips IllegalStateException on grpc-core >= 1.68 (Listener2.onAddresses).
 val grpcVersion = "1.66.0"
 // Micrometer here, not in :common, so gateway doesn't pull a metrics registry it doesn't need.
-val micrometerVersion = "1.13.6"
+val micrometerVersion = "1.16.5"
 
 dependencies {
     implementation(project(":common"))
