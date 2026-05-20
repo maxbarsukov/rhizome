@@ -28,7 +28,7 @@ rhizome-proto = { path = "../rhizome-proto" }
 
 tokio = { version = "1", features = ["full"] }
 tonic = "0.12"
-prost = "0.13"
+prost = "0.14"
 async-trait = "0.1"
 serde = { workspace = true }
 serde_json = { workspace = true }
