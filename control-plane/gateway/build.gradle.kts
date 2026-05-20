@@ -6,7 +6,7 @@ plugins {
 
 description = "rhizome gateway: GraphQL endpoint, cost-based query planner, sticky transaction router"
 
-val ktorVersion = "2.3.12"
+val ktorVersion = "3.5.0"
 val coroutinesVersion = "1.9.0"
 val serializationVersion = "1.7.3"
 val slf4jVersion = "2.0.16"
