@@ -51,4 +51,4 @@ raft = { version = "0.7", default-features = false, features = ["protobuf-codec"
 tempfile = "3.12"
 tower = "0.4"
 rocksdb = { version = "0.24", default-features = false }
-rcgen = "0.13"
+rcgen = "0.14"
